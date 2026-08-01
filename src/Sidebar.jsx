@@ -43,11 +43,11 @@ export default function Sidebar() {
       </div>
 
       <section>
-        <h3>Claude API</h3>
+        <h3>Gemini API</h3>
         <input
           type="password"
           className="keyinput"
-          placeholder="sk-ant-…"
+          placeholder="AIza…"
           value={studio.apiKey}
           onChange={(e) => studio.setApiKey(e.target.value.trim())}
         />
@@ -77,9 +77,9 @@ export default function Sidebar() {
           />
         ) : null}
         <p className="fine">
-          Your key lives in this browser only; calls go straight to Anthropic. Get one at{' '}
-          <a href="https://console.anthropic.com/" target="_blank" rel="noreferrer">
-            console.anthropic.com
+          Your key lives in this browser only; calls go straight to Google. Get a free one at{' '}
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+            aistudio.google.com/apikey
           </a>
           .
         </p>
