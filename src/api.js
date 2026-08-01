@@ -1,26 +1,28 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// api.js — browser → Anthropic, no backend. The user's key stays in
-// localStorage; requests go straight to api.anthropic.com. Model ids churn,
-// so every call walks a fallback cascade and maps errors to human advice.
+// api.js — browser → Gemini, no backend. The user's key stays in
+// localStorage; requests go straight to generativelanguage.googleapis.com.
+// Model ids churn, so every call walks a fallback cascade and maps errors
+// to human advice.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const API_URL = 'https://api.anthropic.com/v1/messages'
+const API_ROOT = 'https://generativelanguage.googleapis.com/v1beta/models'
 
 export const MODELS = [
-  { id: 'claude-sonnet-5', label: 'Claude Sonnet 5 — best mix' },
-  { id: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5 — fastest' },
-  { id: 'claude-opus-5', label: 'Claude Opus 5 — deepest' },
+  { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash — fast + sharp' },
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash — steady' },
+  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro — deepest' },
 ]
 
-// Sibling ids to try when a model 404s for this key/region.
+// Sibling ids to try when a model 404s for this key. The *-latest aliases
+// always point somewhere current, so the app survives model churn.
 const FALLBACKS = {
-  'claude-sonnet-5': ['claude-sonnet-5', 'claude-sonnet-4-5', 'claude-haiku-4-5-20251001'],
-  'claude-haiku-4-5-20251001': ['claude-haiku-4-5-20251001', 'claude-haiku-4-5', 'claude-sonnet-5'],
-  'claude-opus-5': ['claude-opus-5', 'claude-opus-4-1', 'claude-sonnet-5'],
+  'gemini-3.6-flash': ['gemini-3.6-flash', 'gemini-flash-latest', 'gemini-2.5-flash'],
+  'gemini-2.5-flash': ['gemini-2.5-flash', 'gemini-flash-latest'],
+  'gemini-2.5-pro': ['gemini-2.5-pro', 'gemini-pro-latest', 'gemini-2.5-flash'],
 }
 
 const chainFor = (model) => {
-  const chain = FALLBACKS[model] || [model, 'claude-sonnet-5', 'claude-haiku-4-5-20251001']
+  const chain = FALLBACKS[model] || [model, 'gemini-flash-latest', 'gemini-2.5-flash']
   return [...new Set(chain)]
 }
 
@@ -37,62 +39,73 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function callOnce({ apiKey, model, system, user, maxTokens, temperature, signal }) {
   let res
   try {
-    res = await fetch(API_URL, {
+    res = await fetch(`${API_ROOT}/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       signal,
       headers: {
         'content-type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
-        model,
-        max_tokens: maxTokens,
-        temperature,
-        system,
-        messages: [{ role: 'user', content: user }],
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig: {
+          maxOutputTokens: maxTokens,
+          temperature,
+        },
       }),
     })
   } catch (err) {
     if (err?.name === 'AbortError') throw new ApiError('Request timed out — try again.')
     throw new ApiError(
-      "Couldn't reach Claude — check your connection (and that nothing is blocking api.anthropic.com)."
+      "Couldn't reach Gemini — check your connection (and that nothing is blocking generativelanguage.googleapis.com)."
     )
   }
 
   if (res.ok) {
     const data = await res.json().catch(() => null)
-    const text = (data?.content || [])
-      .filter((p) => p?.type === 'text')
+    const cand = data?.candidates?.[0]
+    // Thinking models interleave "thought" parts with the answer — keep only the answer.
+    const text = (cand?.content?.parts || [])
+      .filter((p) => typeof p?.text === 'string' && !p.thought)
       .map((p) => p.text)
       .join('')
       .trim()
-    if (!text) throw new ApiError('Claude replied with an empty message — run it again.', { retryable: true })
-    return text
+    if (text) return text
+    if (data?.promptFeedback?.blockReason)
+      throw new ApiError(
+        `Gemini blocked this request (${data.promptFeedback.blockReason}) — soften the wording and run again.`
+      )
+    if (cand?.finishReason === 'MAX_TOKENS')
+      throw new ApiError('Gemini ran out of room mid-thought — run it again.', { retryable: true })
+    throw new ApiError('Gemini replied with an empty message — run it again.', { retryable: true })
   }
 
   const body = await res.json().catch(() => null)
-  const errType = body?.error?.type || ''
+  const status = body?.error?.status || ''
   const errMsg = body?.error?.message || ''
 
-  if (res.status === 401)
-    throw new ApiError('That API key was rejected — double-check it in the sidebar (it should start with sk-ant-).')
-  if (res.status === 404 || errType === 'not_found_error')
+  if (res.status === 400 && /api[ _]?key/i.test(errMsg))
+    throw new ApiError(
+      'That API key was rejected — double-check it in the sidebar (it should start with AIza).'
+    )
+  if (res.status === 404 || status === 'NOT_FOUND')
     throw new ApiError(`Model "${model}" isn't available on this key.`, { nextModel: true })
-  if (res.status === 403)
-    throw new ApiError(`This key can't access "${model}" — trying a sibling model.`, { nextModel: true })
-  if (res.status === 429)
+  if (res.status === 401 || res.status === 403 || status === 'PERMISSION_DENIED')
+    throw new ApiError(`This key can't use "${model}".`, { nextModel: true })
+  if (res.status === 429 || status === 'RESOURCE_EXHAUSTED')
     throw new ApiError('Rate limited — give it a few seconds, then run again.')
-  if (res.status === 529 || errType === 'overloaded_error')
-    throw new ApiError('Claude is overloaded right now.', { retryable: true })
-  if (res.status === 400 && /model/i.test(errMsg))
-    throw new ApiError(`Model "${model}" was refused: ${errMsg}`, { nextModel: true })
-  throw new ApiError(errMsg || `Claude returned an unexpected ${res.status} error.`)
+  if (res.status >= 500 || status === 'UNAVAILABLE')
+    throw new ApiError('Gemini is overloaded right now.', { retryable: true })
+  if (res.status === 400)
+    throw new ApiError(`Gemini refused the request: ${errMsg}`, {
+      nextModel: /model/i.test(errMsg),
+    })
+  throw new ApiError(errMsg || `Gemini returned an unexpected ${res.status} error.`)
 }
 
-export async function callClaude({ apiKey, model, system, user, maxTokens = 700, temperature = 0.9 }) {
-  if (!apiKey) throw new Error('Add your Anthropic API key in the sidebar first.')
+export async function callGemini({ apiKey, model, system, user, maxTokens = 2048, temperature = 0.9 }) {
+  if (!apiKey) throw new Error('Add your Gemini API key in the sidebar first.')
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 90_000)
   try {
@@ -122,7 +135,7 @@ export async function callClaude({ apiKey, model, system, user, maxTokens = 700,
       if (lastErr && !lastErr.nextModel) throw lastErr
     }
     throw new Error(
-      'None of the fallback models responded for this key — pick a different model in the sidebar.'
+      'None of the fallback models worked — check your key at aistudio.google.com/apikey, or pick a different model in the sidebar.'
     )
   } finally {
     clearTimeout(timer)

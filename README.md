@@ -16,14 +16,14 @@ npm install
 npm run dev
 ```
 
-Open the app, paste an Anthropic API key in the sidebar (get one at [console.anthropic.com](https://console.anthropic.com/)) and:
+Open the app, paste a Gemini API key in the sidebar (free at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)) and:
 
 1. **Type a topic** into the yellow sticky — e.g. *"A landing page for my AI bootcamp for busy engineers"*.
 2. Hit **▶ Generate ideas** on the Idea Engine — it spawns 3–6 distinct creative directions, already wired onward.
 3. Hit **▶ Write prompts** on the Prompt Generator — one index card per idea, ready to copy.
 4. **⭐ Star** the keepers; they live in the sidebar library across sessions.
 
-There's no backend: your key stays in your browser's localStorage and calls go straight to Anthropic. The canvas persists locally too, so your notebook page survives a refresh.
+There's no backend: your key stays in your browser's localStorage and calls go straight to Google's Gemini API (`gemini-3.6-flash` by default). The canvas persists locally too, so your notebook page survives a refresh.
 
 Prefer working at night? **☾ lights off** in the top bar flips the whole notebook to a midnight-desk dark mode (it follows your system preference by default, and your choice sticks).
 
@@ -43,7 +43,7 @@ Prefer working at night? **☾ lights off** in the top bar flips the whole noteb
 - **React 18 + Vite + [@xyflow/react](https://reactflow.dev) 12**, plain CSS — no backend, no state library.
 - Prompts are assembled at run time from ordered fragments (topic → idea → take twist → target stack → instructions → notes last, so notes can override anything) with quality guardrails in one place — the discipline that keeps output short and specific lives in [`src/presets.js`](src/presets.js).
 - Every result card carries its provenance (idea, take, target), so re-runs update in place instead of duplicating, and redo is faithful.
-- Resilient API client: model fallback cascade + human-readable error advice ([`src/api.js`](src/api.js)).
+- Resilient API client: model fallback cascade (`gemini-3.6-flash` → `gemini-flash-latest` → `gemini-2.5-flash`), "thought"-part filtering for thinking models, and human-readable error advice ([`src/api.js`](src/api.js)).
 
 ## Scripts
 

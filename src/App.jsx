@@ -14,7 +14,7 @@ import '@xyflow/react/dist/style.css'
 import { nodeTypes } from './nodes'
 import Sidebar from './Sidebar'
 import { StudioContext } from './StudioContext'
-import { callClaude, parseIdeas } from './api'
+import { callGemini, parseIdeas } from './api'
 import { mapLimit, uid, autoLabel } from './util'
 import {
   IDEA_SYSTEM,
@@ -34,11 +34,13 @@ import {
 
 const LS = {
   canvas: 'vibegraph.canvas.v1',
-  key: 'vibegraph.apikey',
+  key: 'vibegraph.gemini.key',
   model: 'vibegraph.model',
   starred: 'vibegraph.starred',
   theme: 'vibegraph.theme',
 }
+
+const DEFAULT_MODEL = 'gemini-3.6-flash'
 
 function loadGraph() {
   try {
@@ -96,7 +98,11 @@ export default function App() {
   const [nodes, setNodes] = useState(n0)
   const [edges, setEdges] = useState(e0)
   const [apiKey, setApiKeyState] = useState(() => localStorage.getItem(LS.key) || '')
-  const [model, setModelState] = useState(() => localStorage.getItem(LS.model) || 'claude-sonnet-5')
+  const [model, setModelState] = useState(() => {
+    const m = localStorage.getItem(LS.model)
+    // migrate away from model ids stored by the pre-Gemini version
+    return m && !m.startsWith('claude') ? m : DEFAULT_MODEL
+  })
   const [starred, setStarred] = useState(loadStarred)
   const [preview, setPreview] = useState(null) // {title, text}
   const [toastMsg, setToastMsg] = useState('')
@@ -344,7 +350,7 @@ export default function App() {
       if (!engine || engine.data.status === 'running') return
       const { topics, kind, ideas: seeds, context } = collectFor(engineId)
       if (!apiKeyRef.current)
-        return patchNodeData(engineId, { error: 'Add your Anthropic API key in the sidebar.' })
+        return patchNodeData(engineId, { error: 'Add your Gemini API key in the sidebar.' })
       if (!topics.length)
         return patchNodeData(engineId, { error: 'Wire a 🎯 Topic and give it some text.' })
 
@@ -352,7 +358,7 @@ export default function App() {
       const target = targetById(engine.data.target)
       patchNodeData(engineId, { status: 'running', error: '' })
       try {
-        const text = await callClaude({
+        const text = await callGemini({
           apiKey: apiKeyRef.current,
           model: modelRef.current,
           system: IDEA_SYSTEM,
@@ -365,7 +371,7 @@ export default function App() {
             seeds,
             context,
           }),
-          maxTokens: 1200,
+          maxTokens: 4096,
           temperature: 1,
         })
         const ideas = parseIdeas(text, count)
@@ -442,7 +448,7 @@ export default function App() {
       if (!engine || engine.data.status === 'running') return
       const { topics, kind, ideas, context } = collectFor(engineId)
       if (!apiKeyRef.current)
-        return patchNodeData(engineId, { error: 'Add your Anthropic API key in the sidebar.' })
+        return patchNodeData(engineId, { error: 'Add your Gemini API key in the sidebar.' })
       if (!topics.length)
         return patchNodeData(engineId, { error: 'Wire a 🎯 Topic and give it some text.' })
 
@@ -508,7 +514,7 @@ export default function App() {
       await mapLimit(jobs, 2, async (job) => {
         const rid = resultIdOf(job)
         try {
-          const text = await callClaude({
+          const text = await callGemini({
             apiKey: apiKeyRef.current,
             model: modelRef.current,
             system: PROMPT_SYSTEM,
@@ -521,7 +527,7 @@ export default function App() {
               instructions,
               context,
             }),
-            maxTokens: 600,
+            maxTokens: 2048,
             temperature: 0.9,
           })
           patchNodeData(rid, { status: 'done', text })
@@ -564,7 +570,7 @@ export default function App() {
       patchNodeData(resultId, { status: 'loading', error: '' })
       setEdges((es) => es.map((e) => (e.id === edgeId ? { ...e, animated: true } : e)))
       try {
-        const text = await callClaude({
+        const text = await callGemini({
           apiKey: apiKeyRef.current,
           model: modelRef.current,
           system: PROMPT_SYSTEM,
@@ -577,7 +583,7 @@ export default function App() {
             instructions: (engine.data.instructions || '').trim(),
             context,
           }),
-          maxTokens: 600,
+          maxTokens: 2048,
           temperature: 0.9,
         })
         patchNodeData(resultId, { status: 'done', text })

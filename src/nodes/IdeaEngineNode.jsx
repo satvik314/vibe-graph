@@ -11,7 +11,7 @@ export default function IdeaEngineNode({ id, data }) {
   const running = data.status === 'running'
 
   const disabledWhy = !studio.apiKey
-    ? 'Add your Anthropic API key in the sidebar'
+    ? 'Add your Gemini API key in the sidebar'
     : !hasTopic
       ? 'Wire a 🎯 Topic and give it some text'
       : ''
