@@ -1,7 +1,6 @@
 import { Handle, Position } from '@xyflow/react'
 import CardShell from './CardShell'
 import { useStudio } from '../StudioContext'
-import { PORT_COLORS } from '../presets'
 
 export default function IdeaNode({ id, data }) {
   const studio = useStudio()
@@ -25,7 +24,7 @@ export default function IdeaNode({ id, data }) {
           type="target"
           position={Position.Left}
           id="result"
-          style={{ background: PORT_COLORS.result }}
+          className="port-result"
           title="spawned by the Idea Engine"
         />
       ) : null}
@@ -33,7 +32,7 @@ export default function IdeaNode({ id, data }) {
         type="source"
         position={Position.Right}
         id="idea"
-        style={{ background: PORT_COLORS.idea }}
+        className="port-idea"
         title="idea → Prompt Generator (purple ink)"
       />
     </CardShell>

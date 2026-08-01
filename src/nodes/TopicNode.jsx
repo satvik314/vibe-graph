@@ -1,7 +1,7 @@
 import { Handle, Position } from '@xyflow/react'
 import CardShell from './CardShell'
 import { useStudio } from '../StudioContext'
-import { KINDS, PORT_COLORS } from '../presets'
+import { KINDS } from '../presets'
 
 export default function TopicNode({ id, data }) {
   const studio = useStudio()
@@ -34,7 +34,7 @@ export default function TopicNode({ id, data }) {
         type="source"
         position={Position.Right}
         id="topic"
-        style={{ background: PORT_COLORS.topic }}
+        className="port-topic"
         title="topic → engines (blue ink)"
       />
     </CardShell>
