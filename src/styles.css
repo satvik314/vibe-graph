@@ -1,0 +1,338 @@
+/* ── Vibe Graph: a designer's notebook ─────────────────────────────────────
+   paper + ink + sticky notes. Caveat for handwriting, Inter for everything
+   that must be effortlessly readable. */
+
+:root {
+  --paper: #f7f0e1;
+  --paper-deep: #f2e9d6;
+  --paper-card: #fffdf6;
+  --line: #d8cdb4;
+  --ink: #2b2417;
+  --ink-soft: #55492f;
+  --muted: #8a7c5f;
+  --blue-ink: #2563eb;
+  --purple-ink: #7c3aed;
+  --red-pencil: #dc2626;
+  --graphite: #8a8171;
+  --sticky-yellow: #fdf0b8;
+  --sticky-rose: #fbdfe2;
+  --sticky-violet: #ebe4fb;
+  --kraft: #f0e3c6;
+  --hand: 'Caveat', cursive;
+  --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.app { height: 100vh; display: flex; flex-direction: column; }
+.main { flex: 1; display: flex; min-height: 0; }
+.canvas { flex: 1; min-width: 0; position: relative; }
+
+/* ── top bar: the notebook cover edge ─────────────────────────────────── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px 7px;
+  background: var(--paper-deep);
+  border-bottom: 1.5px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-emoji { font-size: 26px; }
+.brand h1 {
+  font-family: var(--hand); font-size: 28px; font-weight: 700;
+  margin: 0; line-height: 1; letter-spacing: 0.5px;
+}
+.brand p { margin: 1px 0 0; font-size: 11px; color: var(--muted); }
+.topbar-actions { display: flex; gap: 8px; }
+.topbar-actions button {
+  font-family: var(--hand); font-size: 17px; font-weight: 600;
+  color: var(--ink); background: transparent;
+  border: 1.5px solid var(--ink-soft); border-radius: 9px;
+  padding: 3px 14px 4px; cursor: pointer;
+}
+.topbar-actions button:hover { background: rgba(43, 36, 23, 0.07); }
+
+/* ── footer hint ──────────────────────────────────────────────────────── */
+.hint {
+  padding: 5px 12px;
+  font-size: 11px; color: var(--muted); text-align: center;
+  background: var(--paper-deep);
+  border-top: 1.5px solid var(--line);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ── sidebar: the notebook margin ─────────────────────────────────────── */
+.sidebar {
+  width: 274px; flex: none;
+  background: var(--kraft);
+  border-right: 1.5px solid var(--line);
+  display: flex; flex-direction: column;
+  padding: 10px 12px;
+  gap: 14px;
+  overflow-y: auto;
+}
+.sidebar.rail {
+  width: 46px; align-items: center; padding: 10px 4px; gap: 10px;
+  overflow: hidden;
+}
+.rail-btn {
+  border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink);
+  border-radius: 8px; width: 30px; height: 30px; cursor: pointer;
+  font-size: 14px; line-height: 1;
+}
+.rail-btn:hover { background: rgba(43, 36, 23, 0.07); }
+.rail-emoji { font-size: 20px; }
+.side-head { display: flex; align-items: center; justify-content: space-between; }
+.side-title {
+  font-family: var(--hand); font-size: 20px; font-weight: 700; color: var(--ink-soft);
+}
+.sidebar section { display: flex; flex-direction: column; gap: 7px; }
+.sidebar section.grow { flex: 1; min-height: 0; }
+.sidebar h3 {
+  font-family: var(--hand); font-size: 20px; font-weight: 700;
+  margin: 0; padding-bottom: 2px;
+  border-bottom: 2px dashed var(--line);
+}
+.sidebar input, .sidebar select {
+  width: 100%; font-family: var(--sans); font-size: 12px;
+  background: var(--paper-card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px;
+}
+.keyinput { font-family: ui-monospace, monospace; letter-spacing: 0.3px; }
+.fine { font-size: 11px; color: var(--muted); margin: 0; line-height: 1.5; }
+.fine a { color: var(--ink-soft); }
+
+.palette { display: flex; flex-direction: column; gap: 6px; }
+.pal-item {
+  display: flex; align-items: center; gap: 9px; text-align: left;
+  background: var(--paper-card); border: 1px solid var(--line);
+  border-radius: 9px; padding: 7px 9px; cursor: grab;
+}
+.pal-item:hover { border-color: var(--ink-soft); transform: translateX(1px); }
+.pal-item:active { cursor: grabbing; }
+.pal-icon { font-size: 17px; }
+.pal-item b { display: block; font-size: 12px; font-weight: 600; }
+.pal-item small { display: block; font-size: 10.5px; color: var(--muted); }
+
+.starlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
+.starlist li { display: flex; align-items: center; gap: 3px; }
+.star-label {
+  flex: 1; min-width: 0; text-align: left; background: none; border: none;
+  font-size: 12px; color: var(--ink); cursor: pointer; padding: 4px 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.star-label:hover { text-decoration: underline; }
+
+/* ── cards (nodes) ────────────────────────────────────────────────────── */
+.card {
+  position: relative;
+  width: 300px;
+  background: var(--paper-card);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px 12px;
+  box-shadow: 0 2px 9px rgba(85, 62, 20, 0.11);
+  font-family: var(--sans);
+}
+.card-topic   { background: var(--sticky-yellow); border-color: #dfc887; rotate: -0.35deg; }
+.card-context { background: var(--sticky-rose);   border-color: #eab8bf; rotate: 0.4deg; }
+.card-idea    { background: var(--sticky-violet); border-color: #c9bbee; rotate: -0.25deg; }
+.card-ideaEngine, .card-promptGen {
+  background: var(--kraft); border: 1.5px solid #b49a67; rotate: 0.2deg;
+  box-shadow: 0 3px 10px rgba(85, 62, 20, 0.16);
+}
+.card-prompt {
+  width: 330px; background: var(--paper-card); rotate: 0.3deg;
+}
+/* washi tape on prompt cards */
+.card-prompt::after {
+  content: '';
+  position: absolute; top: -9px; left: 50%;
+  transform: translateX(-50%) rotate(-2.5deg);
+  width: 76px; height: 17px;
+  background: rgba(196, 178, 130, 0.5);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.card-head { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; min-height: 24px; }
+.card-icon { font-size: 16px; }
+.card-title {
+  flex: 1; min-width: 0;
+  font-family: var(--hand); font-size: 21px; font-weight: 700; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card-tag {
+  flex: none; font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-soft);
+  background: rgba(43, 36, 23, 0.08);
+  border-radius: 999px; padding: 2px 7px 3px;
+}
+.card-tag.target { background: rgba(37, 99, 235, 0.12); color: #1e40af; }
+.card-x {
+  flex: none; border: none; background: none; cursor: pointer;
+  font-size: 17px; line-height: 1; color: var(--muted); padding: 0 2px;
+}
+.card-x:hover { color: var(--red-pencil); }
+
+.card textarea, .card input, .card select {
+  width: 100%; font-family: var(--sans); font-size: 12.5px; line-height: 1.45;
+  color: var(--ink); background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(43, 36, 23, 0.18); border-radius: 7px;
+  padding: 7px 8px; margin-bottom: 7px;
+}
+.card textarea { resize: vertical; min-height: 40px; }
+.card textarea:focus, .card input:focus, .card select:focus {
+  outline: none; border-color: var(--ink-soft);
+}
+.idea-title { font-weight: 600; }
+
+.row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.row label {
+  flex: none; width: 58px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--muted);
+}
+.row select { margin-bottom: 0; }
+
+.wired-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.chip {
+  font-size: 10px; font-weight: 600; color: var(--ink-soft);
+  border: 1px dashed rgba(43, 36, 23, 0.3); border-radius: 999px;
+  padding: 2px 8px 3px; background: rgba(255, 255, 255, 0.4);
+}
+.chip.ok { border-style: solid; border-color: rgba(43, 36, 23, 0.45); }
+.chip.dim { opacity: 0.55; }
+
+.run {
+  width: 100%;
+  font-family: var(--hand); font-size: 19px; font-weight: 700;
+  color: var(--paper); background: var(--ink);
+  border: none; border-radius: 9px; padding: 6px 10px 8px;
+  cursor: pointer; letter-spacing: 0.4px;
+  box-shadow: 0 2px 0 rgba(43, 36, 23, 0.35);
+}
+.run:hover:not(:disabled) { transform: translateY(-1px); }
+.run:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+.node-error { font-size: 11.5px; color: #b91c1c; margin-top: 6px; line-height: 1.4; }
+.engine-hint { font-size: 10.5px; font-style: italic; color: var(--muted); margin-top: 6px; }
+
+.attach {
+  display: inline-block; font-size: 11px; font-weight: 600; color: var(--ink-soft);
+  border: 1.5px dashed rgba(43, 36, 23, 0.35); border-radius: 7px;
+  padding: 4px 9px; cursor: pointer; background: rgba(255, 255, 255, 0.35);
+}
+.attach:hover { border-color: var(--ink-soft); }
+
+/* prompt card body: a ruled index card */
+.prompt-body {
+  max-height: 240px; overflow-y: auto;
+  font-size: 13px; line-height: 1.55; color: var(--ink);
+  border-left: 2.5px solid rgba(220, 38, 38, 0.35);
+  padding: 2px 4px 2px 10px; margin: 2px 0 4px;
+  cursor: default;
+}
+.prompt-body p { margin: 5px 0; }
+.prompt-body ul { margin: 5px 0; padding-left: 18px; }
+.prompt-body li { margin: 3px 0; }
+.prompt-actions { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+.mini {
+  font-size: 11px; font-weight: 600; color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(43, 36, 23, 0.25); border-radius: 7px;
+  padding: 3px 8px 4px; cursor: pointer; line-height: 1.2;
+}
+.mini:hover { border-color: var(--ink-soft); color: var(--ink); }
+.mini.starred { background: var(--sticky-yellow); border-color: #dfc887; }
+
+.prompt-loading { padding: 6px 2px; }
+.prompt-loading span { font-size: 11px; font-style: italic; color: var(--muted); }
+.shimmer {
+  height: 10px; border-radius: 5px; margin: 7px 0;
+  background: linear-gradient(90deg, rgba(43,36,23,0.07) 25%, rgba(43,36,23,0.16) 50%, rgba(43,36,23,0.07) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite;
+}
+.shimmer.w80 { width: 80%; }
+.shimmer.w60 { width: 60%; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.prompt-error { padding: 2px; }
+.prompt-error .mini { margin-top: 6px; }
+
+/* ── React Flow chrome on paper ───────────────────────────────────────── */
+.react-flow { background: var(--paper); }
+.react-flow__node { font-family: var(--sans); }
+.react-flow__node.selected .card,
+.react-flow__node:focus .card {
+  box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.4), 0 3px 10px rgba(85, 62, 20, 0.14);
+}
+.react-flow__handle {
+  width: 11px; height: 11px;
+  border: 2px solid var(--paper);
+  box-shadow: 0 1px 2px rgba(43, 36, 23, 0.35);
+}
+.react-flow__edge-path { stroke-linecap: round; }
+.react-flow__connection-path { stroke: var(--graphite); stroke-width: 1.8; }
+.react-flow__controls {
+  border: 1.5px solid var(--line); border-radius: 9px; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(85, 62, 20, 0.12);
+}
+.react-flow__controls-button {
+  background: var(--paper-card); border-bottom: 1px solid var(--line); fill: var(--ink-soft);
+}
+.react-flow__controls-button:hover { background: var(--paper-deep); }
+.react-flow__minimap {
+  border: 1.5px solid var(--line); border-radius: 9px; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(85, 62, 20, 0.12);
+}
+.react-flow__attribution { background: transparent; font-size: 9px; opacity: 0.6; }
+
+/* ── preview overlay: read it big on ruled paper ──────────────────────── */
+.overlay {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(43, 36, 23, 0.42);
+  backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.overlay-card {
+  width: min(660px, 92vw); max-height: 84vh;
+  display: flex; flex-direction: column;
+  background: var(--paper-card);
+  border: 1.5px solid var(--line); border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(43, 36, 23, 0.35);
+  padding: 14px 18px 18px;
+}
+.overlay-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.overlay-head .card-title { font-size: 24px; }
+.overlay-text {
+  flex: 1; overflow-y: auto; margin: 0;
+  font-family: var(--sans); font-size: 14px;
+  white-space: pre-wrap; word-break: break-word;
+  line-height: 28px;
+  background: repeating-linear-gradient(transparent 0 27px, #eadfc4 27px 28px);
+  border-left: 2.5px solid rgba(220, 38, 38, 0.3);
+  padding: 0 8px 0 12px;
+}
+
+/* ── toast ────────────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+  z-index: 70;
+  font-family: var(--hand); font-size: 18px; font-weight: 600;
+  color: var(--paper); background: var(--ink);
+  border-radius: 999px; padding: 5px 18px 7px;
+  box-shadow: 0 4px 14px rgba(43, 36, 23, 0.3);
+  animation: pop 0.18s ease-out;
+}
+@keyframes pop { from { transform: translateX(-50%) scale(0.9); opacity: 0; } }
+
+/* scrollbars, subtle */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: rgba(43, 36, 23, 0.22); border-radius: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
