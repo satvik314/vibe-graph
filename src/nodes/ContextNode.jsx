@@ -1,7 +1,6 @@
 import { Handle, Position } from '@xyflow/react'
 import CardShell from './CardShell'
 import { useStudio } from '../StudioContext'
-import { PORT_COLORS } from '../presets'
 
 const MAX_CHARS = 12000
 
@@ -45,7 +44,7 @@ export default function ContextNode({ id, data }) {
         type="source"
         position={Position.Right}
         id="idea"
-        style={{ background: PORT_COLORS.context }}
+        className="port-context"
         title="notes → engines (red pencil)"
       />
     </CardShell>

@@ -25,6 +25,8 @@ Open the app, paste an Anthropic API key in the sidebar (get one at [console.ant
 
 There's no backend: your key stays in your browser's localStorage and calls go straight to Anthropic. The canvas persists locally too, so your notebook page survives a refresh.
 
+Prefer working at night? **☾ lights off** in the top bar flips the whole notebook to a midnight-desk dark mode (it follows your system preference by default, and your choice sticks).
+
 ## The nodes
 
 | Card | What it does |

@@ -2,7 +2,7 @@ import { Handle, Position } from '@xyflow/react'
 import CardShell from './CardShell'
 import { useStudio } from '../StudioContext'
 import { useWired } from './useWired'
-import { IDEA_COUNTS, PORT_COLORS, TARGETS } from '../presets'
+import { IDEA_COUNTS, TARGETS } from '../presets'
 
 export default function IdeaEngineNode({ id, data }) {
   const studio = useStudio()
@@ -74,21 +74,23 @@ export default function IdeaEngineNode({ id, data }) {
         type="target"
         position={Position.Left}
         id="topic"
-        style={{ top: '32%', background: PORT_COLORS.topic }}
+        className="port-topic"
+        style={{ top: '32%' }}
         title="topic in (blue ink)"
       />
       <Handle
         type="target"
         position={Position.Left}
         id="idea"
-        style={{ top: '68%', background: PORT_COLORS.idea }}
+        className="port-idea"
+        style={{ top: '68%' }}
         title="notes + seed ideas in"
       />
       <Handle
         type="source"
         position={Position.Right}
         id="result"
-        style={{ background: PORT_COLORS.result }}
+        className="port-result"
         title="spawns 💡 idea cards"
       />
     </CardShell>

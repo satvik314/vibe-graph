@@ -153,24 +153,13 @@ export function buildPromptUser({ topics, kind, idea, take, target, instructions
 }
 
 // ── ports: pen colors on paper ───────────────────────────────────────────────
+// Wires and ports are colored via CSS classes (pen-* / port-*) driven by
+// theme variables, so they follow light/dark mode. The pen is decided by the
+// *source node type* at connect time — the context node shares the `idea`
+// port but gets its own red pencil.
 
-export const PORT_COLORS = {
-  topic: '#2563eb', // blue ink
-  idea: '#7c3aed', // purple ink
-  context: '#dc2626', // red pencil
-  result: '#8a8171', // graphite
-}
-
-// Edge color is decided by the *source node type* at connect time —
-// the context node shares the `idea` port but gets its own pen.
-export const edgeColorFor = (sourceType) =>
-  sourceType === 'topic'
-    ? PORT_COLORS.topic
-    : sourceType === 'context'
-      ? PORT_COLORS.context
-      : sourceType === 'idea'
-        ? PORT_COLORS.idea
-        : PORT_COLORS.result
+const PEN_CLASS = { topic: 'pen-topic', context: 'pen-context', idea: 'pen-idea' }
+export const penClassFor = (sourceType) => PEN_CLASS[sourceType] || 'pen-result'
 
 export const mkEdge = (source, target, port, sourceType, extra = {}) => ({
   id: `e-${source}-${target}-${port}`,
@@ -178,7 +167,7 @@ export const mkEdge = (source, target, port, sourceType, extra = {}) => ({
   target,
   sourceHandle: port,
   targetHandle: port,
-  style: { stroke: edgeColorFor(sourceType), strokeWidth: 1.8 },
+  className: penClassFor(sourceType),
   ...extra,
 })
 

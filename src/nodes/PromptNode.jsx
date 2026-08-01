@@ -1,6 +1,6 @@
 import { Handle, Position } from '@xyflow/react'
 import { useStudio } from '../StudioContext'
-import { PORT_COLORS, targetById } from '../presets'
+import { targetById } from '../presets'
 
 // Light renderer: paragraphs + "- " bullets + **bold**. Nothing more —
 // prompts are meant to stay a paragraph and a few bullets.
@@ -114,7 +114,7 @@ export default function PromptNode({ id, data }) {
         type="target"
         position={Position.Left}
         id="result"
-        style={{ background: PORT_COLORS.result }}
+        className="port-result"
         title="written by the Prompt Generator"
       />
     </div>

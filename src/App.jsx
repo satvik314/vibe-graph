@@ -26,7 +26,7 @@ import {
   TAKE_TWISTS,
   starterGraph,
   mkEdge,
-  edgeColorFor,
+  penClassFor,
   TIDY_COLUMNS,
   TIDY_X,
   FALLBACK_HEIGHTS,
@@ -37,6 +37,7 @@ const LS = {
   key: 'vibegraph.apikey',
   model: 'vibegraph.model',
   starred: 'vibegraph.starred',
+  theme: 'vibegraph.theme',
 }
 
 function loadGraph() {
@@ -45,6 +46,7 @@ function loadGraph() {
     if (!raw) return starterGraph()
     const { nodes, edges } = JSON.parse(raw)
     if (!Array.isArray(nodes) || !nodes.length || !Array.isArray(edges)) return starterGraph()
+    const typeById = new Map(nodes.map((n) => [n.id, n.type]))
     return {
       nodes: nodes.map((n) => {
         if (n.type === 'ideaEngine' || n.type === 'promptGen')
@@ -53,7 +55,12 @@ function loadGraph() {
           return { ...n, data: { ...n.data, status: 'error', error: 'Interrupted by a reload — hit ↻.' } }
         return n
       }),
-      edges: edges.map((e) => ({ ...e, animated: false })),
+      // re-derive the pen class (also migrates canvases saved with inline colors)
+      edges: edges.map(({ style, ...e }) => ({
+        ...e,
+        className: penClassFor(typeById.get(e.source)),
+        animated: false,
+      })),
     }
   } catch {
     return starterGraph()
@@ -93,6 +100,11 @@ export default function App() {
   const [starred, setStarred] = useState(loadStarred)
   const [preview, setPreview] = useState(null) // {title, text}
   const [toastMsg, setToastMsg] = useState('')
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem(LS.theme)
+    if (saved === 'dark' || saved === 'light') return saved
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
 
   // Refs assigned during render so callbacks never see stale state.
   const nodesRef = useRef(nodes)
@@ -123,6 +135,12 @@ export default function App() {
       localStorage.setItem(LS.starred, JSON.stringify(starred))
     } catch {}
   }, [starred])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem(LS.theme, theme)
+  }, [theme])
+  const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
 
   // ── tiny UI helpers ────────────────────────────────────────────────────────
   const toast = useCallback((msg) => {
@@ -198,7 +216,7 @@ export default function App() {
         {
           ...params,
           id: `e-${params.source}-${params.target}-${params.sourceHandle}`,
-          style: { stroke: edgeColorFor(src?.type), strokeWidth: 1.8 },
+          className: penClassFor(src?.type),
         },
         es
       )
@@ -692,15 +710,25 @@ export default function App() {
     ]
   )
 
-  const miniColor = (n) =>
-    ({
+  const MINI_COLORS = {
+    light: {
       topic: '#fde68a',
       context: '#fecdd3',
       idea: '#ddd6fe',
       ideaEngine: '#d9c8a7',
       promptGen: '#d9c8a7',
       prompt: '#ffffff',
-    })[n.type] || '#eee'
+    },
+    dark: {
+      topic: '#6f5e28',
+      context: '#77464f',
+      idea: '#594d85',
+      ideaEngine: '#806a42',
+      promptGen: '#806a42',
+      prompt: '#4a4130',
+    },
+  }
+  const miniColor = (n) => MINI_COLORS[theme][n.type] || (theme === 'dark' ? '#3a3222' : '#eee')
 
   return (
     <StudioContext.Provider value={studio}>
@@ -714,6 +742,12 @@ export default function App() {
             </div>
           </div>
           <div className="topbar-actions">
+            <button
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Back to daylight paper' : 'Midnight notebook'}
+            >
+              {theme === 'dark' ? '☀ lights on' : '☾ lights off'}
+            </button>
             <button onClick={tidyUp} title="Re-lay the notebook into tidy columns">
               ⇤ tidy up
             </button>
@@ -743,10 +777,14 @@ export default function App() {
               minZoom={0.15}
               deleteKeyCode={['Backspace', 'Delete']}
             >
-              <Background variant={BackgroundVariant.Lines} gap={26} color="#ece1c9" />
+              <Background
+                variant={BackgroundVariant.Lines}
+                gap={26}
+                color={theme === 'dark' ? '#2b2418' : '#ece1c9'}
+              />
               <MiniMap
                 nodeColor={miniColor}
-                maskColor="rgba(247, 240, 225, 0.78)"
+                maskColor={theme === 'dark' ? 'rgba(23, 19, 14, 0.8)' : 'rgba(247, 240, 225, 0.78)'}
                 pannable
                 zoomable
               />
