@@ -1,6 +1,6 @@
 import { Handle, Position } from '@xyflow/react'
 import { useStudio } from '../StudioContext'
-import { targetById } from '../presets'
+import { toolById } from '../presets'
 
 // Light renderer: paragraphs + "- " bullets + **bold**. Nothing more —
 // prompts are meant to stay a paragraph and a few bullets.
@@ -51,7 +51,7 @@ function Rich({ text }) {
 export default function PromptNode({ id, data }) {
   const studio = useStudio()
   const starred = studio.isStarred(data.text)
-  const target = targetById(data.target)
+  const target = toolById(data.target)
 
   return (
     <div className="card card-prompt">

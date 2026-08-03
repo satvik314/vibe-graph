@@ -21,8 +21,8 @@ import {
   PROMPT_SYSTEM,
   buildIdeaUser,
   buildPromptUser,
-  kindLabel,
-  targetById,
+  useCaseById,
+  resolveTool,
   TAKE_TWISTS,
   starterGraph,
   mkEdge,
@@ -79,13 +79,13 @@ const loadStarred = () => {
 }
 
 const NEW_NODE_DATA = {
-  topic: () => ({ text: '', kind: 'landing' }),
+  topic: () => ({ text: '', kind: 'portfolio' }),
   context: () => ({ text: '' }),
   idea: () => ({ title: '', description: '', spawned: false }),
-  ideaEngine: () => ({ count: 4, target: 'html', direction: '', status: 'idle', error: '' }),
+  ideaEngine: () => ({ count: 4, target: 'auto', direction: '', status: 'idle', error: '' }),
   promptGen: () => ({
     takes: 1,
-    target: 'html',
+    target: 'auto',
     instructions: '',
     status: 'idle',
     progress: null,
@@ -324,7 +324,7 @@ export default function App() {
       .filter((n) => n.type === 'topic')
       .sort((a, b) => a.position.y - b.position.y) // canvas Y = priority
     const topics = topicNodes.map((n) => (n.data.text || '').trim()).filter(Boolean)
-    const kind = kindLabel(topicNodes[0]?.data?.kind)
+    const useCase = useCaseById(topicNodes[0]?.data?.kind)
     const fuel = srcs('idea')
     const ideas = fuel
       .filter(
@@ -340,7 +340,7 @@ export default function App() {
     const contextNode = fuel
       .filter((n) => n.type === 'context' && (n.data.text || '').trim())
       .sort((a, b) => a.position.y - b.position.y)[0]
-    return { topics, kind, ideas, context: contextNode ? contextNode.data.text.trim() : '' }
+    return { topics, useCase, ideas, context: contextNode ? contextNode.data.text.trim() : '' }
   }, [])
 
   // ── Idea Engine: one call → N idea cards, auto-wired onward ────────────────
@@ -348,14 +348,14 @@ export default function App() {
     async (engineId) => {
       const engine = nodesRef.current.find((n) => n.id === engineId)
       if (!engine || engine.data.status === 'running') return
-      const { topics, kind, ideas: seeds, context } = collectFor(engineId)
+      const { topics, useCase, ideas: seeds, context } = collectFor(engineId)
       if (!apiKeyRef.current)
         return patchNodeData(engineId, { error: 'Add your Gemini API key in the sidebar.' })
       if (!topics.length)
         return patchNodeData(engineId, { error: 'Wire a 🎯 Topic and give it some text.' })
 
       const count = engine.data.count || 4
-      const target = targetById(engine.data.target)
+      const tool = resolveTool(engine.data.target, useCase)
       patchNodeData(engineId, { status: 'running', error: '' })
       try {
         const text = await callGemini({
@@ -364,9 +364,9 @@ export default function App() {
           system: IDEA_SYSTEM,
           user: buildIdeaUser({
             topics,
-            kind,
+            useCase,
             count,
-            target,
+            tool,
             direction: (engine.data.direction || '').trim(),
             seeds,
             context,
@@ -446,14 +446,14 @@ export default function App() {
     async (engineId) => {
       const engine = nodesRef.current.find((n) => n.id === engineId)
       if (!engine || engine.data.status === 'running') return
-      const { topics, kind, ideas, context } = collectFor(engineId)
+      const { topics, useCase, ideas, context } = collectFor(engineId)
       if (!apiKeyRef.current)
         return patchNodeData(engineId, { error: 'Add your Gemini API key in the sidebar.' })
       if (!topics.length)
         return patchNodeData(engineId, { error: 'Wire a 🎯 Topic and give it some text.' })
 
       const takes = engine.data.takes || 1
-      const target = targetById(engine.data.target)
+      const tool = resolveTool(engine.data.target, useCase)
       const instructions = (engine.data.instructions || '').trim()
       const families = ideas.length ? ideas : [{ id: 'direct', title: '', description: '' }]
       const jobs = []
@@ -471,7 +471,7 @@ export default function App() {
         ideaDescription: job.idea.description,
         take: job.take,
         takeTag: (TAKE_TWISTS[job.take] || TAKE_TWISTS[1]).tag,
-        target: engine.data.target,
+        target: tool.id, // the resolved tool, so redo stays faithful even on Auto
         status: 'loading',
         error: '',
         text: '',
@@ -520,10 +520,10 @@ export default function App() {
             system: PROMPT_SYSTEM,
             user: buildPromptUser({
               topics,
-              kind,
+              useCase,
               idea: job.idea.id === 'direct' ? null : job.idea,
               take: job.take,
-              target,
+              tool,
               instructions,
               context,
             }),
@@ -552,7 +552,7 @@ export default function App() {
       if (!node || node.data.status === 'loading') return
       const engine = nodesRef.current.find((n) => n.id === node.data.engineId)
       if (!engine) return toast('The Prompt Generator that wrote this card is gone — add one and re-run.')
-      const { topics, kind, context } = collectFor(engine.id)
+      const { topics, useCase, context } = collectFor(engine.id)
       if (!topics.length) return toast('Wire a 🎯 Topic with text into the Prompt Generator first.')
 
       const liveIdea = nodesRef.current.find((n) => n.id === node.data.ideaId)
@@ -576,10 +576,10 @@ export default function App() {
           system: PROMPT_SYSTEM,
           user: buildPromptUser({
             topics,
-            kind,
+            useCase,
             idea,
             take: node.data.take,
-            target: targetById(node.data.target),
+            tool: resolveTool(node.data.target, useCase),
             instructions: (engine.data.instructions || '').trim(),
             context,
           }),

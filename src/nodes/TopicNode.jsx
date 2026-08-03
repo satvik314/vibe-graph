@@ -1,22 +1,32 @@
 import { Handle, Position } from '@xyflow/react'
 import CardShell from './CardShell'
 import { useStudio } from '../StudioContext'
-import { KINDS } from '../presets'
+import { USE_CASES, USE_CASE_GROUPS, useCaseById, toolById } from '../presets'
 
 export default function TopicNode({ id, data }) {
   const studio = useStudio()
+  const uc = useCaseById(data.kind)
   return (
     <CardShell id={id} type="topic" icon="🎯" title="Topic">
       <div className="row">
         <label>Making</label>
         <select
           className="nodrag"
-          value={data.kind || 'landing'}
+          value={uc.id}
           onChange={(e) => studio.patchNodeData(id, { kind: e.target.value })}
         >
-          {KINDS.map((k) => (
-            <option key={k.id} value={k.id}>
-              {k.label}
+          {USE_CASE_GROUPS.map((g) => (
+            <optgroup key={g.id} label={g.label}>
+              {USE_CASES.filter((u) => u.group === g.id).map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+          {USE_CASES.filter((u) => !u.group).map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.label}
             </option>
           ))}
         </select>
@@ -26,10 +36,15 @@ export default function TopicNode({ id, data }) {
         rows={4}
         value={data.text || ''}
         placeholder={
-          'What do you want to build?\ne.g. A landing page for my AI bootcamp for busy engineers — warm, credible, a little playful.'
+          'What do you want to build?\ne.g. A portfolio site for a data scientist turned AI consultant — warm, credible, a little playful.'
         }
         onChange={(e) => studio.patchNodeData(id, { text: e.target.value })}
       />
+      {uc.levelLine ? (
+        <div className="engine-hint">
+          {uc.levelLine} · {toolById(uc.tool).label}
+        </div>
+      ) : null}
       <Handle
         type="source"
         position={Position.Right}
