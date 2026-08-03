@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStudio } from './StudioContext'
 import { MODELS } from './api'
+import { SHEET_PROMPTS } from './presets'
 import { excerpt } from './util'
 
 const PALETTE = [
@@ -108,6 +109,30 @@ export default function Sidebar() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section>
+        <h3>Module 2 patterns</h3>
+        <p className="fine">
+          Process prompts from the lecture sheet — classify, explore, review, debug. Click to read,
+          ⧉ to copy alongside any build.
+        </p>
+        <ul className="starlist">
+          {SHEET_PROMPTS.map((s) => (
+            <li key={s.id}>
+              <button
+                className="star-label"
+                title="Read it big"
+                onClick={() => studio.openPreviewText(s.text, s.label)}
+              >
+                {s.label}
+              </button>
+              <button className="mini" title="Copy" onClick={() => studio.copyText(s.text)}>
+                ⧉
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="grow">

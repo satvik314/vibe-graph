@@ -2,7 +2,7 @@ import { Handle, Position } from '@xyflow/react'
 import CardShell from './CardShell'
 import { useStudio } from '../StudioContext'
 import { useWired } from './useWired'
-import { TAKE_COUNTS, TARGETS } from '../presets'
+import { TAKE_COUNTS, TOOLS, toolById, useCaseById, resolveTool } from '../presets'
 
 export default function PromptGenNode({ id, data }) {
   const studio = useStudio()
@@ -14,6 +14,9 @@ export default function PromptGenNode({ id, data }) {
   const running = data.status === 'running'
   const takes = data.takes || 1
   const jobCount = Math.max(1, liveIdeas.length || 1) * takes
+  const toolValue = TOOLS.some((t) => t.id === data.target) ? data.target : toolById(data.target).id
+  const autoTool =
+    toolValue === 'auto' ? resolveTool('auto', useCaseById(wired.topics[0]?.data?.kind)) : null
 
   const disabledWhy = !studio.apiKey
     ? 'Add your Gemini API key in the sidebar'
@@ -33,19 +36,20 @@ export default function PromptGenNode({ id, data }) {
         </span>
       </div>
       <div className="row">
-        <label>Target</label>
+        <label>Tool</label>
         <select
           className="nodrag"
-          value={data.target || 'html'}
+          value={toolValue}
           onChange={(e) => studio.patchNodeData(id, { target: e.target.value })}
         >
-          {TARGETS.map((t) => (
+          {TOOLS.map((t) => (
             <option key={t.id} value={t.id}>
               {t.label}
             </option>
           ))}
         </select>
       </div>
+      {autoTool ? <div className="engine-hint">auto → {autoTool.label}</div> : null}
       <div className="row">
         <label>Per idea</label>
         <select
