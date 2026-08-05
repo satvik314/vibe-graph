@@ -1,6 +1,7 @@
 import { Handle, Position } from '@xyflow/react'
 import { useStudio } from '../StudioContext'
 import { toolById } from '../presets'
+import { boldParts } from '../rich'
 
 // Light renderer: paragraphs + "- " bullets + **bold**. Nothing more —
 // prompts are meant to stay a paragraph and a few bullets.
@@ -25,23 +26,17 @@ function Rich({ text }) {
       blocks.push({ type: 'p', text: line })
     }
   }
-  const bold = (s) =>
-    s
-      .split(/(\*\*[^*]+\*\*)/g)
-      .map((part, i) =>
-        part.startsWith('**') && part.endsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part
-      )
   return (
     <>
       {blocks.map((b, i) =>
         b.type === 'ul' ? (
           <ul key={i}>
             {b.items.map((it, j) => (
-              <li key={j}>{bold(it)}</li>
+              <li key={j}>{boldParts(it)}</li>
             ))}
           </ul>
         ) : (
-          <p key={i}>{bold(b.text)}</p>
+          <p key={i}>{boldParts(b.text)}</p>
         )
       )}
     </>

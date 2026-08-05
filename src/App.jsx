@@ -15,6 +15,7 @@ import { nodeTypes } from './nodes'
 import Sidebar from './Sidebar'
 import { StudioContext } from './StudioContext'
 import { callGemini, parseIdeas } from './api'
+import { boldParts } from './rich'
 import { mapLimit, uid, autoLabel } from './util'
 import {
   IDEA_SYSTEM,
@@ -817,7 +818,7 @@ export default function App() {
                   ×
                 </button>
               </div>
-              <pre className="overlay-text">{preview.text}</pre>
+              <pre className="overlay-text">{boldParts(preview.text)}</pre>
             </div>
           </div>
         ) : null}
